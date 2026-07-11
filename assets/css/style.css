@@ -74,7 +74,17 @@ main { position: relative; z-index: 1; }
 .panel { position: relative; min-height: 100vh; }
 
 .hero { display: grid; place-items: center; min-height: 108vh; text-align: center; }
-.hero-inner { max-width: 46rem; padding: 0 1.6rem; margin-top: -4vh; }
+.hero-inner {
+  max-width: 46rem; padding: 2.2rem 2.4rem 1.8rem; margin-top: -10vh;
+  position: relative; border-radius: 6px;
+}
+/* soft paper wash so the headline always sits on legible ground */
+.hero-inner::before {
+  content: ""; position: absolute; inset: -3rem -4rem; z-index: -1;
+  background: radial-gradient(ellipse 70% 60% at 50% 42%,
+    rgba(250, 248, 243, 0.94) 0%, rgba(250, 248, 243, 0.86) 45%,
+    rgba(250, 248, 243, 0.45) 72%, rgba(250, 248, 243, 0) 100%);
+}
 .kicker {
   font-size: 0.78rem; letter-spacing: 0.22em; text-transform: uppercase;
   color: var(--ink-faint); font-weight: 450; margin-bottom: 1.4rem;
@@ -119,9 +129,9 @@ h1 em { font-style: italic; color: var(--blue); }
 .story { display: flex; align-items: flex-start; min-height: 235vh; padding: 12vh 0 0; }
 .card {
   width: min(30rem, 88vw);
-  background: var(--card);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
+  background: rgba(250, 248, 243, 0.96);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
   border: 1px solid var(--rule);
   border-radius: 3px;
   box-shadow: 0 22px 60px -28px rgba(28, 27, 24, 0.28);

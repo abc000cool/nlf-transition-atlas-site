@@ -241,9 +241,11 @@ scene.add(rim);
 const wingGroup = new THREE.Group();
 const atlasGroup = new THREE.Group();
 const nfacGroup = new THREE.Group();
-scene.add(wingGroup, atlasGroup, nfacGroup);
+const valGroup = new THREE.Group();
+scene.add(wingGroup, atlasGroup, nfacGroup, valGroup);
 atlasGroup.visible = false;
 nfacGroup.visible = false;
+valGroup.visible = false;
 
 const U = {
   time: { value: 0 },
@@ -254,6 +256,8 @@ const U = {
   surfFade: { value: 1.0 },
   curveReveal: { value: 0.0 },
   curveFade: { value: 1.0 },
+  valReveal: { value: 0.0 },
+  valFade: { value: 1.0 },
 };
 
 /* ======================================================= wing + streams */
@@ -516,91 +520,111 @@ function buildNfactor(nf) {
   nfacGroup.position.set(-1.05, -0.28, 0);
 }
 
-/* ========================================================== validation svg */
+/* ================================================ validation bracket panel */
 
-function buildValidationSVG(val) {
-  const svg = document.getElementById("val-svg");
-  if (!svg) return;
-  const NS = "http://www.w3.org/2000/svg";
-  const Wv = 640, Hv = 420, L = 58, R = 18, T = 16, B = 46;
-  const x2px = (x) => L + x * (Wv - L - R);
-  const cl2px = (cl) => T + (1.8 - cl) / 3.0 * (Hv - T - B);
-  const el = (t, attrs) => {
-    const e = document.createElementNS(NS, t);
-    for (const k in attrs) e.setAttribute(k, attrs[k]);
-    svg.appendChild(e);
-    return e;
-  };
+function buildValidation3D(val) {
+  // A floating measurement panel: x_tr/c horizontal, c_l vertical.
+  // Each digitized bracket is a physical ink bar with end ticks; prediction
+  // curves draw themselves through the field as the section scrolls.
+  const VW = 1.5, VH = 1.4;
+  const x2 = (x) => x * VW;
+  const y2 = (cl) => ((cl + 1.2) / 3.0) * VH;
+
   // frame + gridlines
-  el("rect", { x: L, y: T, width: Wv - L - R, height: Hv - T - B, fill: "none", stroke: "#d9d4c7", "stroke-width": 1 });
-  for (let gx = 0.2; gx < 1.0; gx += 0.2)
-    el("line", { x1: x2px(gx), y1: T, x2: x2px(gx), y2: Hv - B, stroke: "#eceadf", "stroke-width": 1 });
-  for (let gcl = -1.0; gcl <= 1.5; gcl += 0.5)
-    el("line", { x1: L, y1: cl2px(gcl), x2: Wv - R, y2: cl2px(gcl), stroke: gcl === 0 ? "#d9d4c7" : "#eceadf", "stroke-width": 1 });
-  // ticks
-  const tick = (x, y, txt, anchor = "middle") => {
-    const t = el("text", { x, y, "text-anchor": anchor, "font-size": 11, fill: "#8a8578", "font-family": "JetBrains Mono, monospace" });
-    t.textContent = txt;
-  };
-  for (let gx = 0; gx <= 1.0001; gx += 0.2) tick(x2px(gx), Hv - B + 16, gx.toFixed(1));
-  for (let gcl = -1.0; gcl <= 1.5; gcl += 0.5) tick(L - 8, cl2px(gcl) + 4, gcl.toFixed(1), "end");
-  tick((L + Wv - R) / 2, Hv - 8, "transition location  x_tr / c");
-  const yl = el("text", { x: 14, y: (T + Hv - B) / 2, "text-anchor": "middle", "font-size": 12, fill: "#4a473f",
-    "font-family": "Newsreader, serif", "font-style": "italic", transform: `rotate(-90 14 ${(T + Hv - B) / 2})` });
-  yl.textContent = "section lift coefficient  cₗ";
+  const gridPts = [];
+  for (let gx = 0; gx <= 1.0001; gx += 0.2) {
+    gridPts.push(new THREE.Vector3(x2(gx), y2(-1.2), 0), new THREE.Vector3(x2(gx), y2(1.8), 0));
+  }
+  for (let gcl = -1.0; gcl <= 1.75; gcl += 0.5) {
+    gridPts.push(new THREE.Vector3(x2(0), y2(gcl), 0), new THREE.Vector3(x2(1), y2(gcl), 0));
+  }
+  const gridGeo = new THREE.BufferGeometry().setFromPoints(gridPts);
+  valGroup.add(new THREE.LineSegments(gridGeo,
+    new THREE.LineBasicMaterial({ color: COL.inkSoft, transparent: true, opacity: 0.16 })));
+  const framePts = [
+    new THREE.Vector3(x2(0), y2(-1.2), 0), new THREE.Vector3(x2(1), y2(-1.2), 0),
+    new THREE.Vector3(x2(1), y2(-1.2), 0), new THREE.Vector3(x2(1), y2(1.8), 0),
+    new THREE.Vector3(x2(1), y2(1.8), 0), new THREE.Vector3(x2(0), y2(1.8), 0),
+    new THREE.Vector3(x2(0), y2(1.8), 0), new THREE.Vector3(x2(0), y2(-1.2), 0),
+  ];
+  valGroup.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(framePts),
+    new THREE.LineBasicMaterial({ color: COL.inkSoft, transparent: true, opacity: 0.6 })));
 
-  const colors = { 5: "#1b4b8a", 7: "#8c2f39", 10: "#b98718" };
+  // brackets as merged ink geometry (bar + end ticks + surface marker)
+  const geos = [];
+  for (const b of val.brackets) {
+    const xa = x2(b.xl), xb = x2(b.xt), y = y2(b.cl);
+    const len = xb - xa;
+    const bar = new THREE.BoxGeometry(len, 0.006, 0.006);
+    bar.translate(xa + len / 2, y, 0);
+    geos.push(bar);
+    for (const xe of [xa, xb]) {
+      const tick = new THREE.BoxGeometry(0.005, 0.03, 0.006);
+      tick.translate(xe, y, 0);
+      geos.push(tick);
+    }
+    const xm = (xa + xb) / 2;
+    const marker = b.s === "top"
+      ? new THREE.SphereGeometry(0.012, 12, 10)
+      : new THREE.BoxGeometry(0.02, 0.02, 0.012);
+    marker.translate(xm, y, 0.004);
+    geos.push(marker);
+  }
+  valGroup.add(new THREE.Mesh(mergeGeometries(geos),
+    new THREE.MeshBasicMaterial({ color: COL.ink, transparent: true, opacity: 0.9 })));
+
+  // prediction curves: tubes drawn on by uReveal (uv.x runs bottom -> top)
+  const curveColors = { 5: COL.blue, 7: COL.crimson, 10: 0xb98718 };
   for (const nc of [5, 7, 10]) {
     for (const surf of ["top", "bottom"]) {
-      const c = val.curves[`${nc}_${surf}`];
-      if (!c || !c.length) continue;
-      const pts = c.filter((p) => p[0] > 0.01 && p[0] < 0.99)
-        .map((p) => `${x2px(p[0]).toFixed(1)},${cl2px(p[1]).toFixed(1)}`).join(" ");
-      el("polyline", { points: pts, fill: "none", stroke: colors[nc], "stroke-width": 1.6,
-        "stroke-dasharray": surf === "bottom" ? "5 4" : "none", opacity: 0.9 });
+      const c = (val.curves[`${nc}_${surf}`] || []).filter((p) => p[0] > 0.01 && p[0] < 0.99);
+      if (c.length < 4) continue;
+      const pts = c.map((p) => new THREE.Vector3(x2(p[0]), y2(p[1]), surf === "top" ? 0.002 : -0.002));
+      const geo = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 120,
+        surf === "top" ? 0.0065 : 0.005, 5, false);
+      const mat = new THREE.ShaderMaterial({
+        vertexShader: CURVE_VERT, fragmentShader: CURVE_FRAG, transparent: true, depthWrite: false,
+        uniforms: {
+          uReveal: U.valReveal, uFade: U.valFade,
+          uColor: { value: new THREE.Color(curveColors[nc]) },
+          uDash: { value: surf === "bottom" ? 1 : 0 },
+        },
+      });
+      valGroup.add(new THREE.Mesh(geo, mat));
     }
   }
-  for (const b of val.brackets) {
-    const y = cl2px(b.cl), x1 = x2px(b.xl), x2 = x2px(b.xt);
-    el("line", { x1, y1: y, x2, y2: y, stroke: "#1c1b18", "stroke-width": 1.4 });
-    el("line", { x1, y1: y - 4, x2: x1, y2: y + 4, stroke: "#1c1b18", "stroke-width": 1.4 });
-    el("line", { x1: x2, y1: y - 4, x2, y2: y + 4, stroke: "#1c1b18", "stroke-width": 1.4 });
-    const xm = (x1 + x2) / 2;
-    if (b.s === "top") el("circle", { cx: xm, cy: y, r: 3.4, fill: "#faf8f3", stroke: "#1c1b18", "stroke-width": 1.4 });
-    else el("rect", { x: xm - 3.2, y: y - 3.2, width: 6.4, height: 6.4, fill: "#1c1b18" });
-  }
-  // legend (true tspan subscripts)
-  const lg = [["5", "#1b4b8a"], ["7", "#8c2f39"], ["10", "#b98718"]];
-  lg.forEach(([val2, col], i) => {
-    const y = T + 16 + i * 18;
-    el("line", { x1: Wv - 150, y1: y, x2: Wv - 122, y2: y, stroke: col, "stroke-width": 2 });
-    const t = el("text", { x: Wv - 114, y: y + 4, "font-size": 11.5, fill: "#4a473f",
-      "font-family": "Newsreader, serif", "font-style": "italic" });
-    t.textContent = "N";
-    const sub = document.createElementNS(NS, "tspan");
-    sub.setAttribute("font-size", 8);
-    sub.setAttribute("dy", 2.5);
-    sub.textContent = "crit";
-    t.appendChild(sub);
-    const rest = document.createElementNS(NS, "tspan");
-    rest.setAttribute("dy", -2.5);
-    rest.setAttribute("font-size", 11.5);
-    rest.textContent = ` = ${val2}`;
-    t.appendChild(rest);
+
+  // labels + legend
+  const labX = makeLabel([{ t: "x" }, { t: "tr", sub: true }, { t: "/c  0→1" }]);
+  labX.position.set(VW / 2, y2(-1.2) - 0.1, 0);
+  valGroup.add(labX);
+  const labY = makeLabel([{ t: "c" }, { t: "l", sub: true }]);
+  labY.position.set(-0.12, y2(0.3), 0);
+  valGroup.add(labY);
+  [["5", "#1b4b8a"], ["7", "#8c2f39"], ["10", "#b98718"]].forEach(([v, col], i) => {
+    const lab = makeLabel([{ t: "N" }, { t: "crit", sub: true }, { t: ` = ${v}` }], { color: col, size: 44 });
+    lab.position.set(x2(0.11), y2(1.62) - i * 0.135, 0.01);
+    valGroup.add(lab);
   });
+
+  valGroup.position.set(-0.38, -0.62, 0);
 }
 
 /* ============================================================ choreography */
 
 const POSES = {
-  hero: { pos: [1.92, 0.46, 2.6], look: [0.42, -0.02, 0] },
-  heroEnd: { pos: [1.5, 0.3, 2.78], look: [0.44, 0.0, 0] },
+  // hero looks slightly upward so the wing settles into the lower third,
+  // clear of the headline (which also carries its own paper wash)
+  hero: { pos: [1.92, 0.72, 2.75], look: [0.42, 0.3, 0] },
+  heroEnd: { pos: [1.55, 0.55, 2.92], look: [0.44, 0.3, 0] },
   transition: { pos: [0.62, 0.34, 2.55], look: [0.55, 0.02, 0] },
   transitionEnd: { pos: [1.5, 0.62, 1.95], look: [0.5, 0.0, 0] },
   atlas: { pos: [1.95, 0.88, 1.95], look: [0.05, 0.1, 0] },
   atlasEnd: { pos: [1.3, 1.1, 2.25], look: [0.0, 0.14, 0] },
   nfactor: { pos: [1.05, 0.72, 2.95], look: [0.35, 0.28, 0] },
   nfactorEnd: { pos: [1.75, 0.85, 2.45], look: [0.42, 0.3, 0] },
+  valCam: { pos: [0.62, 0.22, 2.85], look: [0.34, 0.02, 0] },
+  valCamEnd: { pos: [1.25, 0.5, 2.45], look: [0.38, 0.06, 0] },
   outro: { pos: [2.25, 0.72, 3.15], look: [0.4, 0.05, 0] },
 };
 
@@ -675,7 +699,7 @@ const FORCED_STATES = {
   story: { hero: 1, story: 0.55, atlas: 0, oscheck: 0, validation: 0 },
   atlas: { hero: 1, story: 1, atlas: 0.7, oscheck: 0, validation: 0 },
   nfactor: { hero: 1, story: 1, atlas: 1, oscheck: 0.75, validation: 0 },
-  validation: { hero: 1, story: 1, atlas: 1, oscheck: 1, validation: 0.35 },
+  validation: { hero: 1, story: 1, atlas: 1, oscheck: 1, validation: 0.55 },
 };
 
 function computeProgress() {
@@ -709,7 +733,7 @@ let lastRail = "";
 function applyScene() {
   const p = prog;
   // camera: latest meaningfully-active section wins; damping smooths seams
-  if (p.validation > 0.1) poseInto(POSES.nfactorEnd, POSES.outro, p.validation, camTarget);
+  if (p.validation > 0.06) poseInto(POSES.valCam, POSES.valCamEnd, p.validation, camTarget);
   else if (p.oscheck > 0.12) poseInto(POSES.nfactor, POSES.nfactorEnd, p.oscheck, camTarget);
   else if (p.atlas > 0.15) poseInto(POSES.atlas, POSES.atlasEnd, p.atlas, camTarget);
   else if (p.story > 0.02) poseInto(POSES.transition, POSES.transitionEnd, p.story, camTarget);
@@ -724,15 +748,19 @@ function applyScene() {
   // group fades: hand-offs overlap so there is never an empty frame
   const wingF = 1 - SS(p.atlas, 0.15, 0.38);
   const atlasF = SS(p.atlas, 0.18, 0.42) * (1 - SS(p.oscheck, 0.05, 0.25));
-  const nfacF = SS(p.oscheck, 0.12, 0.32) * (1 - 0.8 * SS(p.validation, 0.1, 0.6));
+  const nfacF = SS(p.oscheck, 0.12, 0.32) * (1 - SS(p.validation, 0.03, 0.2));
+  const valF = SS(p.validation, 0.08, 0.26) * (1 - 0.35 * SS(p.validation, 0.9, 1.0));
   U.streamFade.value = wingF;
   U.surfFade.value = atlasF;
   U.curveFade.value = nfacF;
+  U.valFade.value = valF;
   setGroupFade(wingGroup, wingF);
   setGroupFade(atlasGroup, atlasF);
   setGroupFade(nfacGroup, nfacF);
+  setGroupFade(valGroup, valF);
   U.surfReveal.value = Math.max(0.06, SS(p.atlas, 0.2, 0.72));
   U.curveReveal.value = Math.max(0.05, SS(p.oscheck, 0.16, 0.78));
+  U.valReveal.value = Math.max(0.04, SS(p.validation, 0.16, 0.72));
 
   // progress rail: pick the section whose midpoint band contains the viewport centre
   let active = "hero";
@@ -832,12 +860,14 @@ setInterval(() => {
     buildStreamlines(af, span);
     buildAtlas(atlas);
     buildNfactor(nf);
-    buildValidationSVG(val);
+    buildValidation3D(val);
     rememberBaseOpacity(wingGroup);
     rememberBaseOpacity(atlasGroup);
     rememberBaseOpacity(nfacGroup);
+    rememberBaseOpacity(valGroup);
     setGroupFade(atlasGroup, 0);
     setGroupFade(nfacGroup, 0);
+    setGroupFade(valGroup, 0);
     choreograph();
     ready = true;
     window.__DBG = {

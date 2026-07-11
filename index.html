@@ -146,7 +146,7 @@
 
   <!-- ================================================== validation -->
   <section class="panel story" id="s-validation" data-scene="validation">
-    <div class="card left wide">
+    <div class="card left">
       <p class="secno">§4 · The 1981 ground truth</p>
       <h2>Digitized back to the orifice.</h2>
       <p>
@@ -156,14 +156,13 @@
         the report&rsquo;s own orifice table. 108 measurements across four Reynolds
         numbers, released as open data.
       </p>
-      <figure class="val-fig">
-        <svg id="val-svg" viewBox="0 0 640 420" role="img" aria-label="Validation chart: predicted transition location versus measured brackets"></svg>
-        <figcaption>
-          Predicted x<sub>tr</sub>(c<sub>l</sub>) at N<sub>crit</sub> = 5, 7, 10
-          against measured brackets, Re = 4×10⁶. Solid: upper surface;
-          dashed: lower. Bars span last-laminar to first-turbulent orifice.
-        </figcaption>
-      </figure>
+      <p>
+        Each bar taking its place beside this card is one measurement at
+        <span class="m">Re = 4×10⁶</span>: the span between the last laminar and
+        first turbulent orifice. The curves threading through them are the
+        predictions at <span class="m">N<sub>crit</sub> = 5, 7, 10</span> —
+        solid for the upper surface, dashed for the lower.
+      </p>
       <div class="stat-row">
         <div class="stat"><span class="num">0.023<i>c</i> RMS</span><span class="lab">at best-fit N<sub>crit</sub> ≈ 5–6 — the measurement resolution</span></div>
         <div class="stat"><span class="num">82%</span><span class="lab">of predictions inside their bracket</span></div>
@@ -206,6 +205,6 @@
   <a href="#s-validation" data-dot="validation"></a>
 </div>
 
-<script type="module" src="assets/js/main.js?v=14"></script>
+<script type="module" src="assets/js/main.js?v=16"></script>
 </body>
 </html>
