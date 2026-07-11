@@ -569,13 +569,24 @@ function buildValidationSVG(val) {
     if (b.s === "top") el("circle", { cx: xm, cy: y, r: 3.4, fill: "#faf8f3", stroke: "#1c1b18", "stroke-width": 1.4 });
     else el("rect", { x: xm - 3.2, y: y - 3.2, width: 6.4, height: 6.4, fill: "#1c1b18" });
   }
-  // legend
-  const lg = [["N꜀ᵣᵢₜ = 5", "#1b4b8a"], ["N꜀ᵣᵢₜ = 7", "#8c2f39"], ["N꜀ᵣᵢₜ = 10", "#b98718"]];
-  lg.forEach(([txt, col], i) => {
+  // legend (true tspan subscripts)
+  const lg = [["5", "#1b4b8a"], ["7", "#8c2f39"], ["10", "#b98718"]];
+  lg.forEach(([val2, col], i) => {
     const y = T + 16 + i * 18;
     el("line", { x1: Wv - 150, y1: y, x2: Wv - 122, y2: y, stroke: col, "stroke-width": 2 });
-    const t = el("text", { x: Wv - 114, y: y + 4, "font-size": 11.5, fill: "#4a473f", "font-family": "Inter, sans-serif" });
-    t.textContent = txt;
+    const t = el("text", { x: Wv - 114, y: y + 4, "font-size": 11.5, fill: "#4a473f",
+      "font-family": "Newsreader, serif", "font-style": "italic" });
+    t.textContent = "N";
+    const sub = document.createElementNS(NS, "tspan");
+    sub.setAttribute("font-size", 8);
+    sub.setAttribute("dy", 2.5);
+    sub.textContent = "crit";
+    t.appendChild(sub);
+    const rest = document.createElementNS(NS, "tspan");
+    rest.setAttribute("dy", -2.5);
+    rest.setAttribute("font-size", 11.5);
+    rest.textContent = ` = ${val2}`;
+    t.appendChild(rest);
   });
 }
 
