@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>The Paper — The Transition Atlas</title>
+<meta name="description" content="An Open Sensitivity Atlas of Envelope-e^N Transition Prediction for Natural-Laminar-Flow Airfoils, with an Independent Orr–Sommerfeld Cross-Check." />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M2 20 Q10 12 18 13 Q28 14.5 30 18 Q22 22 12 21.5 Q5 21 2 20 Z' fill='%231B4B8A'/%3E%3C/svg%3E" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&family=Inter:wght@380;450;550&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="assets/css/style.css" />
+<style>
+  body { background: var(--paper-2); }
+  .paper-header {
+    position: sticky; top: 0; z-index: 10;
+    display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+    padding: 0.85rem 2rem;
+    background: rgba(250,248,243,0.92);
+    backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--rule);
+  }
+  .paper-header .meta { min-width: 0; }
+  .paper-header .meta .t {
+    font-family: var(--serif); font-size: 0.98rem; font-weight: 500;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .paper-header .meta .a { font-size: 0.74rem; color: var(--ink-faint); }
+  .paper-header .actions { display: flex; gap: 0.7rem; flex-shrink: 0; }
+  .paper-wrap { max-width: 61rem; margin: 0 auto; padding: 2.4rem 1rem 5rem; }
+  .abstract-card {
+    background: var(--paper); border: 1px solid var(--rule); border-radius: 3px;
+    padding: 1.8rem 2.1rem; margin-bottom: 2.2rem;
+    box-shadow: 0 14px 40px -24px rgba(28,27,24,0.25);
+  }
+  .abstract-card .secno { margin-bottom: 0.6rem; }
+  .abstract-card p { font-size: 0.92rem; color: var(--ink-soft); }
+  #pages { display: flex; flex-direction: column; gap: 1.6rem; align-items: center; }
+  #pages canvas {
+    width: 100%; max-width: 58rem; height: auto; display: block;
+    background: white; border: 1px solid var(--rule);
+    box-shadow: 0 18px 50px -26px rgba(28,27,24,0.35);
+  }
+  #status {
+    text-align: center; font-family: var(--mono); font-size: 0.78rem;
+    color: var(--ink-faint); padding: 3rem 0;
+  }
+  #status .bar { width: 220px; height: 2px; background: var(--rule); margin: 0.8rem auto 0; position: relative; overflow: hidden; }
+  #status .bar i { position: absolute; inset: 0; right: 100%; background: var(--blue); }
+  .fallback { text-align: center; padding: 2rem; }
+</style>
+</head>
+<body>
+
+<header class="paper-header">
+  <div class="meta">
+    <div class="t">An Open Sensitivity Atlas of Envelope-e<sup>N</sup> Transition Prediction for Natural-Laminar-Flow Airfoils</div>
+    <div class="a">Ansh Pathak · 2026 · 13 pages · preprint</div>
+  </div>
+  <div class="actions">
+    <a class="btn-ghost" href="index.html">← Atlas</a>
+    <a class="btn-primary" href="assets/paper/nlf-transition-sensitivity.pdf" download>Download PDF</a>
+  </div>
+</header>
+
+<div class="paper-wrap">
+  <div class="abstract-card">
+    <p class="secno">Abstract</p>
+    <p>
+      The drag benefit of natural-laminar-flow airfoils depends on the transition
+      location, which XFOIL predicts with an envelope-e<sup>N</sup> method controlled
+      by a single environment parameter, N<sub>crit</sub>. We present a DOI-versioned
+      sensitivity atlas for the NASA NLF(1)-0416 (with an Eppler 387 low-Reynolds
+      supplement): local derivatives, elasticities, Morris screening and Sobol
+      decomposition; a from-scratch Chebyshev-collocation Orr–Sommerfeld
+      cross-check isolating the envelope approximation's systematic bias
+      (+0.010–0.035c, always aft); and validation at measurement resolution
+      against transition brackets newly digitized from the original 1981 Langley
+      LTPT report — best-fit effective N<sub>crit</sub> ≈ 5–6, quantitatively
+      consistent with the AIAA workshop prescription minus the measured envelope bias.
+    </p>
+  </div>
+
+  <div id="status">Rendering the paper<div class="bar"><i id="stbar"></i></div></div>
+  <div id="pages"></div>
+  <noscript>
+    <p class="fallback"><a href="assets/paper/nlf-transition-sensitivity.pdf">Open the PDF directly</a></p>
+  </noscript>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js"></script>
+<script>
+(async () => {
+  const status = document.getElementById("status");
+  const stbar = document.getElementById("stbar");
+  const holder = document.getElementById("pages");
+  try {
+    const pdfjsLib = window["pdfjs-dist/build/pdf"];
+    pdfjsLib.GlobalWorkerOptions.workerSrc =
+      "https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js";
+    const doc = await pdfjsLib.getDocument("assets/paper/nlf-transition-sensitivity.pdf").promise;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    for (let n = 1; n <= doc.numPages; n++) {
+      const page = await doc.getPage(n);
+      const targetW = Math.min(928, holder.clientWidth || 928);
+      const base = page.getViewport({ scale: 1 });
+      const scale = (targetW / base.width) * dpr;
+      const vp = page.getViewport({ scale });
+      const canvas = document.createElement("canvas");
+      canvas.width = vp.width; canvas.height = vp.height;
+      canvas.setAttribute("aria-label", `Page ${n}`);
+      holder.appendChild(canvas);
+      // print intent renders without rAF chunking (robust in embeds/panes)
+      await page.render({ canvasContext: canvas.getContext("2d"), viewport: vp, intent: "print" }).promise;
+      stbar.style.right = `${100 - (n / doc.numPages) * 100}%`;
+    }
+    status.remove();
+  } catch (e) {
+    console.error(e);
+    status.innerHTML =
+      'Could not render inline — <a href="assets/paper/nlf-transition-sensitivity.pdf">open the PDF directly</a>.';
+  }
+})();
+</script>
+</body>
+</html>

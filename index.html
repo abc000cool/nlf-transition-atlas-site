@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>The Transition Atlas — Laminar–Turbulent Transition Prediction for NLF Airfoils</title>
+<meta name="description" content="An open sensitivity atlas of envelope-e^N transition prediction for natural-laminar-flow airfoils, with an independent Orr–Sommerfeld cross-check." />
+<meta property="og:title" content="The Transition Atlas" />
+<meta property="og:description" content="Where does the boundary layer let go? A sensitivity atlas of e^N transition prediction, cross-checked from first principles." />
+<meta property="og:type" content="website" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M2 20 Q10 12 18 13 Q28 14.5 30 18 Q22 22 12 21.5 Q5 21 2 20 Z' fill='%231B4B8A'/%3E%3C/svg%3E" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,300;0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400;1,6..72,500&family=Inter:wght@380;450;550&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="assets/css/style.css" />
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+  }
+}
+</script>
+</head>
+<body>
+
+<canvas id="gl"></canvas>
+<div id="grain" aria-hidden="true"></div>
+
+<header class="site-header">
+  <a class="wordmark" href="#top">
+    <svg viewBox="0 0 32 20" class="mark" aria-hidden="true"><path d="M1 13 Q9 6 17 7 Q27 8.2 31 11.2 Q22 15.4 11 14.8 Q4 14.3 1 13 Z"/></svg>
+    <span>The Transition Atlas</span>
+  </a>
+  <nav>
+    <a href="#s-atlas">Atlas</a>
+    <a href="#s-oscheck">Cross-check</a>
+    <a href="#s-validation">Validation</a>
+    <a class="btn-ghost" href="paper.html">Read the paper</a>
+  </nav>
+</header>
+
+<main id="top">
+
+  <!-- ================================================== hero -->
+  <section class="panel hero" id="s-hero" data-scene="hero">
+    <div class="hero-inner">
+      <p class="kicker">An open research dataset &amp; preprint · 2026</p>
+      <h1>Where does the<br/>boundary layer <em>let&nbsp;go?</em></h1>
+      <p class="lede">
+        A sensitivity atlas of envelope-<span class="m">e<sup>N</sup></span> transition
+        prediction for natural-laminar-flow airfoils — cross-checked against a
+        first-principles Orr–Sommerfeld solver and validated, at measurement
+        resolution, against the original 1981 Langley wind-tunnel data.
+      </p>
+      <div class="cta-row">
+        <a class="btn-primary" href="paper.html">Read the paper</a>
+        <a class="btn-ghost" id="gh-link" href="#s-story">Explore the result ↓</a>
+      </div>
+      <p class="specimen">NASA&nbsp;NLF(1)-0416 &nbsp;·&nbsp; Re = 1–9×10⁶ &nbsp;·&nbsp; M = 0.10</p>
+    </div>
+    <div class="scroll-hint" aria-hidden="true"><span></span></div>
+  </section>
+
+  <!-- ================================================== story: the dial -->
+  <section class="panel story" id="s-story" data-scene="transition">
+    <div class="card right">
+      <p class="secno">§1 · The uncertain dial</p>
+      <h2>One number decides the drag.</h2>
+      <p>
+        Laminar skin friction is several times smaller than turbulent. Every
+        prediction of a laminar-flow wing therefore hinges on the transition
+        point — and in the standard tool, XFOIL, that point is set by a single
+        environment parameter, <span class="m">N<sub>crit</sub></span>, standing in
+        for everything the model cannot see: tunnel turbulence, acoustics,
+        receptivity.
+      </p>
+      <p>
+        As you scroll, the amplification threshold sweeps through its plausible
+        range. Watch the transition front move — the flow you are looking at is
+        the real NLF(1)-0416 section, and the sensitivity you are feeling is the
+        one we measured:
+      </p>
+      <div class="stat-row">
+        <div class="stat"><span class="num">0.011<i>c</i></span><span class="lab">shift in x<sub>tr</sub> per N<sub>crit</sub> unit (median)</span></div>
+        <div class="stat"><span class="num">≈1.2</span><span class="lab">drag counts per unit</span></div>
+      </div>
+      <div class="dial" aria-hidden="true">
+        <span class="dial-lab">N<sub>crit</sub></span>
+        <div class="dial-track"><div class="dial-fill" id="dial-fill"></div></div>
+        <span class="dial-val" id="dial-val">9.0</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================================================== atlas -->
+  <section class="panel story" id="s-atlas" data-scene="atlas">
+    <div class="card left">
+      <p class="secno">§2 · The sensitivity atlas</p>
+      <h2>The whole map, not one prediction.</h2>
+      <p>
+        We swept the full general-aviation envelope — 12 Reynolds numbers,
+        9 amplification thresholds, 65 angles of attack — and published the
+        result as a queryable dataset: 7,020 converged solutions with local
+        derivatives, elasticities, and honesty flags where a derivative would
+        mislead.
+      </p>
+      <p>
+        The surface rising beside this text is the real data: upper-surface
+        transition location over the
+        (<span class="m">Re</span>, <span class="m">N<sub>crit</sub></span>) plane
+        at <span class="m">α = 0°</span>.
+      </p>
+      <div class="stat-row">
+        <div class="stat"><span class="num">7,020</span><span class="lab">polar points, 96.2% converged</span></div>
+        <div class="stat"><span class="num">5,120</span><span class="lab">Sobol samples: α dominates globally</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================================================== oscheck -->
+  <section class="panel story" id="s-oscheck" data-scene="nfactor">
+    <div class="card right">
+      <p class="secno">§3 · The cross-check</p>
+      <h2>The envelope runs late. We measured by how much.</h2>
+      <p>
+        XFOIL never solves a stability problem at run time — it integrates a
+        1987 curve-fit <em>envelope</em> of Orr–Sommerfeld solutions. We built the
+        full thing from scratch: a spectral eigenvalue solver, verified against
+        the classical results of Orszag and Jordinson, integrating forty
+        fixed-frequency amplification curves over XFOIL&rsquo;s own boundary layers.
+      </p>
+      <p>
+        The rising filaments are those forty frequencies at
+        <span class="m">Re = 4×10⁶, α = 4°</span>; their envelope is drawn in
+        blue, the curve-fit in red. The gap between where each crosses
+        <span class="m">N<sub>crit</sub></span> is the envelope&rsquo;s bias —
+        systematic, and always aft.
+      </p>
+      <div class="stat-row">
+        <div class="stat"><span class="num">+0.010–0.035<i>c</i></span><span class="lab">envelope bias, attached flow</span></div>
+        <div class="stat"><span class="num">≈2.2</span><span class="lab">N<sub>crit</sub> units of equivalent offset</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================================================== validation -->
+  <section class="panel story" id="s-validation" data-scene="validation">
+    <div class="card left wide">
+      <p class="secno">§4 · The 1981 ground truth</p>
+      <h2>Digitized back to the orifice.</h2>
+      <p>
+        Somers&rsquo; original Langley report never tabulated its transition data —
+        only plotted it. We recovered it: an audited, semi-automated extraction
+        of every microphone-orifice bracket from the 1981 page scans, snapped to
+        the report&rsquo;s own orifice table. 108 measurements across four Reynolds
+        numbers, released as open data.
+      </p>
+      <figure class="val-fig">
+        <svg id="val-svg" viewBox="0 0 640 420" role="img" aria-label="Validation chart: predicted transition location versus measured brackets"></svg>
+        <figcaption>
+          Predicted x<sub>tr</sub>(c<sub>l</sub>) at N<sub>crit</sub> = 5, 7, 10
+          against measured brackets, Re = 4×10⁶. Solid: upper surface;
+          dashed: lower. Bars span last-laminar to first-turbulent orifice.
+        </figcaption>
+      </figure>
+      <div class="stat-row">
+        <div class="stat"><span class="num">0.023<i>c</i> RMS</span><span class="lab">at best-fit N<sub>crit</sub> ≈ 5–6 — the measurement resolution</span></div>
+        <div class="stat"><span class="num">82%</span><span class="lab">of predictions inside their bracket</span></div>
+      </div>
+      <p class="closing">
+        And the three numbers agree: the workshop&rsquo;s N<sub>crit</sub> = 7.2, minus
+        the envelope bias we measured (≈2.2 units), lands where the validation
+        independently does. One coherent story — and a caution against carrying
+        N<sub>crit</sub> between codes.
+      </p>
+    </div>
+  </section>
+
+  <!-- ================================================== outro -->
+  <section class="panel outro" id="s-outro" data-scene="outro">
+    <div class="outro-inner">
+      <h2>Read it. Rerun it. Reuse it.</h2>
+      <p>
+        Thirteen pages, every figure regenerable from one configuration file.
+        Code MIT, data CC-BY, solvers checksummed.
+      </p>
+      <div class="cta-row center">
+        <a class="btn-primary" href="paper.html">Read the paper</a>
+        <a class="btn-ghost" id="gh-link-2" href="paper.html">Browse the dataset</a>
+      </div>
+    </div>
+    <footer>
+      <span>A. Pathak, 2026 · <em>An Open Sensitivity Atlas of Envelope-e<sup>N</sup> Transition Prediction for NLF Airfoils</em></span>
+      <span class="foot-links"><a href="paper.html">Paper</a> · Experimental data: NASA TP-1861 (Somers, 1981)</span>
+    </footer>
+  </section>
+
+</main>
+
+<div class="progress-rail" aria-hidden="true">
+  <a href="#s-hero" data-dot="hero" class="on"></a>
+  <a href="#s-story" data-dot="transition"></a>
+  <a href="#s-atlas" data-dot="atlas"></a>
+  <a href="#s-oscheck" data-dot="nfactor"></a>
+  <a href="#s-validation" data-dot="validation"></a>
+</div>
+
+<script type="module" src="assets/js/main.js?v=13"></script>
+</body>
+</html>
