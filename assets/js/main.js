@@ -617,7 +617,7 @@ const POSES = {
   // clear of the headline (which also carries its own paper wash)
   hero: { pos: [1.92, 0.72, 2.75], look: [0.42, 0.3, 0] },
   heroEnd: { pos: [1.55, 0.55, 2.92], look: [0.44, 0.3, 0] },
-  transition: { pos: [0.62, 0.34, 2.55], look: [0.55, 0.02, 0] },
+  transition: { pos: [0.78, 0.38, 2.62], look: [0.53, 0.09, 0] },
   transitionEnd: { pos: [1.5, 0.62, 1.95], look: [0.5, 0.0, 0] },
   atlas: { pos: [1.95, 0.88, 1.95], look: [0.05, 0.1, 0] },
   atlasEnd: { pos: [1.3, 1.1, 2.25], look: [0.0, 0.14, 0] },
@@ -721,6 +721,7 @@ function computeProgress() {
 }
 
 const camTarget = { pos: new THREE.Vector3(...POSES.hero.pos), look: new THREE.Vector3(...POSES.hero.look) };
+const _poseTmp = { pos: new THREE.Vector3(), look: new THREE.Vector3() };
 
 function poseInto(a, b, t, out) {
   const e = t * t * (3 - 2 * t);
@@ -732,12 +733,19 @@ let lastRail = "";
 
 function applyScene() {
   const p = prog;
-  // camera: latest meaningfully-active section wins; damping smooths seams
-  if (p.validation > 0.06) poseInto(POSES.valCam, POSES.valCamEnd, p.validation, camTarget);
-  else if (p.oscheck > 0.12) poseInto(POSES.nfactor, POSES.nfactorEnd, p.oscheck, camTarget);
-  else if (p.atlas > 0.15) poseInto(POSES.atlas, POSES.atlasEnd, p.atlas, camTarget);
-  else if (p.story > 0.02) poseInto(POSES.transition, POSES.transitionEnd, p.story, camTarget);
-  else poseInto(POSES.hero, POSES.heroEnd, p.hero, camTarget);
+  // camera: a fully continuous path — each section's pose is blended in over
+  // an overlap window of its progress, so there are no threshold jumps
+  poseInto(POSES.hero, POSES.heroEnd, p.hero, camTarget);
+  const blendTo = (a, b, t, w) => {
+    if (w <= 0) return;
+    poseInto(a, b, t, _poseTmp);
+    camTarget.pos.lerp(_poseTmp.pos, w);
+    camTarget.look.lerp(_poseTmp.look, w);
+  };
+  blendTo(POSES.transition, POSES.transitionEnd, p.story, SS(p.story, 0.0, 0.3));
+  blendTo(POSES.atlas, POSES.atlasEnd, p.atlas, SS(p.atlas, 0.02, 0.22));
+  blendTo(POSES.nfactor, POSES.nfactorEnd, p.oscheck, SS(p.oscheck, 0.02, 0.2));
+  blendTo(POSES.valCam, POSES.valCamEnd, p.validation, SS(p.validation, 0.0, 0.26));
 
   // Ncrit dial drives the transition front through the story section
   const nc = 12.5 - 7.5 * p.story;
@@ -793,14 +801,18 @@ function choreograph() {
   measureSections();
   addEventListener("resize", measureSections);
   addEventListener("load", measureSections);
-  // keep state live even when rAF is throttled (hidden pane, background tab)
+  // keep state live even when rAF is throttled (hidden pane, background tab).
+  // When rAF is healthy we ONLY update targets here — snapping the camera on
+  // every scroll event would defeat the damped chase and feel jerky.
   addEventListener("scroll", () => {
     stepScene();
-    camState.pos.copy(camTarget.pos);
-    camState.look.copy(camTarget.look);
-    camera.position.copy(camState.pos);
-    camera.lookAt(camState.look);
-    renderer.render(scene, camera);
+    if (performance.now() - lastRAF > 400) {
+      camState.pos.copy(camTarget.pos);
+      camState.look.copy(camTarget.look);
+      camera.position.copy(camState.pos);
+      camera.lookAt(camState.look);
+      renderer.render(scene, camera);
+    }
   }, { passive: true });
 }
 
