@@ -1,6 +1,13 @@
 {
-  "cleanUrls": true,
+  "cleanUrls": false,
   "trailingSlash": false,
+  "redirects": [
+    { "source": "/index.html", "destination": "/", "permanent": true },
+    { "source": "/paper.html", "destination": "/paper", "permanent": true }
+  ],
+  "rewrites": [
+    { "source": "/paper", "destination": "/paper.html" }
+  ],
   "headers": [
     {
       "source": "/assets/(.*)",
